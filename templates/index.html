@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generic Excel File Merger</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .upload-section {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+
+        .file-inputs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .file-input {
+            border: 2px dashed #dee2e6;
+            border-radius: 10px;
+            padding: 30px;
+            text-align: center;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .file-input:hover {
+            border-color: #4facfe;
+            background: #f8f9ff;
+        }
+
+        .file-input input[type="file"] {
+            display: none;
+        }
+
+        .file-input label {
+            cursor: pointer;
+            color: #6c757d;
+            font-size: 1.1em;
+        }
+
+        .file-input.has-file {
+            border-color: #28a745;
+            background: #f8fff9;
+        }
+
+        .file-input.has-file label {
+            color: #28a745;
+        }
+
+        .file-name {
+            margin-top: 10px;
+            font-weight: 600;
+            color: #495057;
+        }
+
+        .analyze-btn {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+        }
+
+        .analyze-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(40, 167, 69, 0.3);
+        }
+
+        .merge-btn {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .merge-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        .merge-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .progress {
+            display: none;
+            width: 100%;
+            height: 20px;
+            background: #f0f0f0;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .progress-bar {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #4facfe, #00f2fe);
+            transition: width 0.3s ease;
+        }
+
+        .status {
+            text-align: center;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .stats {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .stats h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .stat-item:last-child {
+            border-bottom: none;
+        }
+
+        .stat-label {
+            font-weight: 600;
+            color: #666;
+        }
+
+        .download-btn {
+            display: none;
+            text-align: center;
+            padding: 15px;
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 10px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+        }
+
+        .download-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(255, 107, 107, 0.3);
+        }
+
+        .column-analysis {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            display: none;
+        }
+
+        .column-analysis h3 {
+            margin-bottom: 20px;
+            color: #333;
+            text-align: center;
+        }
+
+        .file-columns {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .file-column-info {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid #e9ecef;
+        }
+
+        .file-column-info h4 {
+            margin-bottom: 15px;
+            color: #495057;
+            border-bottom: 2px solid #4facfe;
+            padding-bottom: 10px;
+        }
+
+        .column-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .column-item {
+            padding: 8px 12px;
+            margin: 5px 0;
+            border-radius: 5px;
+            font-size: 0.9em;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .column-item.common {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .column-item.unique {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+
+        .column-item.missing {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .primary-key-section {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid #4facfe;
+            margin-bottom: 20px;
+        }
+
+        .primary-key-section h4 {
+            margin-bottom: 15px;
+            color: #495057;
+        }
+
+        .primary-key-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .primary-key-option {
+            padding: 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .primary-key-option:hover {
+            border-color: #4facfe;
+            background: #f8f9ff;
+        }
+
+        .primary-key-option.selected {
+            border-color: #28a745;
+            background: #f8fff9;
+        }
+
+        .primary-key-option h5 {
+            margin-bottom: 8px;
+            color: #495057;
+        }
+
+        .primary-key-option p {
+            font-size: 0.9em;
+            color: #6c757d;
+        }
+
+        .compatibility-score {
+            text-align: center;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .score-circle {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 15px;
+            font-size: 1.5em;
+            font-weight: bold;
+            color: white;
+        }
+
+        .score-excellent { background: #28a745; }
+        .score-good { background: #ffc107; }
+        .score-poor { background: #dc3545; }
+
+        .sample-data {
+            font-size: 0.8em;
+            color: #6c757d;
+            margin-top: 5px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .btn-secondary {
+            padding: 12px 24px;
+            background: #6c757d;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .data-transformation-section {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 15px;
+            margin-top: 30px;
+            margin-bottom: 30px;
+        }
+
+        .data-transformation-section h4 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .transformation-options {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .transformation-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .transformation-option input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            accent-color: #4facfe; /* Customize checkbox color */
+        }
+
+        .transformation-option label {
+            font-size: 1em;
+            color: #495057;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .transformation-option label strong {
+            font-weight: 600;
+        }
+
+        .transformation-option label small {
+            font-size: 0.8em;
+            color: #6c757d;
+        }
+
+        .transformation-info {
+            background: #e9ecef;
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #dee2e6;
+        }
+
+        .transformation-info h5 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .info-box {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #dee2e6;
+        }
+
+        .info-box h5 {
+            margin-bottom: 10px;
+            color: #495057;
+        }
+
+        .transformation-preview-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .transformation-preview-table th,
+        .transformation-preview-table td {
+            padding: 8px 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        .transformation-preview-table th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+            color: #495057;
+        }
+
+        .transformation-preview-table td {
+            font-size: 0.9em;
+            color: #6c757d;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔗 Generic Excel File Merger</h1>
+            <p>Merge any Excel files with smart column detection and primary key selection</p>
+        </div>
+
+        <div class="content">
+            <div class="upload-section">
+                <h3 style="margin-bottom: 20px; text-align: center; color: #495057;">📁 Upload Your Excel Files</h3>
+                
+                <form id="uploadForm">
+                    <div class="file-inputs">
+                        <div class="file-input" id="file1Input">
+                            <label for="file1">
+                                📄 <strong>First Excel File</strong><br>
+                                <small>Click to select .xlsx or .xls file</small>
+                            </label>
+                            <input type="file" id="file1" accept=".xlsx,.xls" required>
+                            <div class="file-name" id="file1Name"></div>
+                        </div>
+                        
+                        <div class="file-input" id="file2Input">
+                            <label for="file2">
+                                📄 <strong>Second Excel File</strong><br>
+                                <small>Click to select .xlsx or .xls file</small>
+                            </label>
+                            <input type="file" id="file2" accept=".xlsx,.xls" required>
+                            <div class="file-name" id="file2Name"></div>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="analyze-btn" id="analyzeBtn">
+                        <span id="analyzeBtnText">🔍 Analyze Column Compatibility</span>
+                    </button>
+                </form>
+            </div>
+
+            <div class="column-analysis" id="columnAnalysis">
+                <h3>📊 Column Analysis Results</h3>
+                
+                <div class="compatibility-score" id="compatibilityScore">
+                    <div class="score-circle" id="scoreCircle">0%</div>
+                    <h4>Column Compatibility Score</h4>
+                    <p id="scoreDescription">Analyzing your files...</p>
+                </div>
+
+                <div class="file-columns">
+                    <div class="file-column-info">
+                        <h4 id="file1Title">File 1 Columns</h4>
+                        <div class="column-list" id="file1Columns"></div>
+                    </div>
+                    
+                    <div class="file-column-info">
+                        <h4 id="file2Title">File 2 Columns</h4>
+                        <div class="column-list" id="file2Columns"></div>
+                    </div>
+                </div>
+
+                <div class="primary-key-section">
+                    <h4>🔑 Select Primary Key for Merging</h4>
+                    <p>Choose the column that will be used to identify unique records and remove duplicates:</p>
+                    
+                    <div class="primary-key-options" id="primaryKeyOptions">
+                        <!-- Options will be populated here -->
+                    </div>
+                    
+                    <div class="data-transformation-section">
+                        <h4>🔄 Data Transformation Options</h4>
+                        <p>Choose how you want to transform your data before downloading:</p>
+                        
+                        <div class="transformation-options">
+                            <div class="transformation-option">
+                                <input type="checkbox" id="capitalizeStrings" name="capitalize_strings">
+                                <label for="capitalizeStrings">
+                                    <strong>Capitalize All Strings</strong>
+                                    <small>Convert all text to UPPERCASE (headers remain unchanged)</small>
+                                </label>
+                            </div>
+                            
+                            <div class="transformation-option">
+                                <input type="checkbox" id="convertToIntegers" name="convert_to_integers">
+                                <label for="convertToIntegers">
+                                    <strong>Convert Decimals to Integers</strong>
+                                    <small>Round decimal numbers to whole numbers (e.g., 1.0 → 1)</small>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="transformation-info" id="transformationInfo" style="display: none;">
+                            <div class="info-box">
+                                <h5>📋 Transformation Preview</h5>
+                                <div id="transformationPreview">
+                                    <!-- Preview will be populated here -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="btn-group">
+                        <button type="button" class="merge-btn" id="mergeBtn" style="display: none;">
+                            <span id="mergeBtnText">🔄 Merge Files</span>
+                        </button>
+                        <button type="button" class="btn-secondary" id="resetBtn">🔄 Reset Analysis</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="progress" id="progress">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+
+            <div class="status" id="status"></div>
+
+            <div class="stats" id="stats">
+                <h3>📈 Merge Statistics</h3>
+                <div class="stat-item">
+                    <span class="stat-label">Initial Records:</span>
+                    <span id="initialRecords">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Final Records:</span>
+                    <span id="finalRecords">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Duplicates Removed:</span>
+                    <span id="duplicatesRemoved">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Primary Key Used:</span>
+                    <span id="primaryKeyUsed">-</span>
+                </div>
+                <div class="stat-item" id="transformationStats" style="display: none;">
+                    <span class="stat-label">Data Transformations:</span>
+                    <span id="transformationDetails">-</span>
+                </div>
+            </div>
+
+            <a href="#" class="download-btn" id="downloadBtn">📥 Download Merged CSV</a>
+        </div>
+    </div>
+
+    <script>
+        let selectedPrimaryKey = '';
+        let analysisData = null;
+
+        document.getElementById('uploadForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData();
+            const file1 = document.getElementById('file1').files[0];
+            const file2 = document.getElementById('file2').files[0];
+            
+            if (!file1 || !file2) {
+                showStatus('Please select both files', 'error');
+                return;
+            }
+            
+            formData.append('file1', file1);
+            formData.append('file2', file2);
+            
+            // Show progress
+            showProgress();
+            disableForm(true);
+            
+            try {
+                const response = await fetch('/analyze_columns', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    analysisData = result;
+                    showColumnAnalysis(result);
+                    showStatus('Column analysis completed successfully!', 'success');
+                } else {
+                    showStatus(result.error, 'error');
+                }
+            } catch (error) {
+                showStatus('An error occurred while analyzing the files', 'error');
+            } finally {
+                hideProgress();
+                disableForm(false);
+            }
+        });
+
+        function showColumnAnalysis(data) {
+            // Show the analysis section
+            document.getElementById('columnAnalysis').style.display = 'block';
+            
+            // Update file titles
+            document.getElementById('file1Title').textContent = `${data.file1.filename} (${data.file1.row_count} rows)`;
+            document.getElementById('file2Title').textContent = `${data.file2.filename} (${data.file2.row_count} rows)`;
+            
+            // Update compatibility score
+            const score = Math.round(data.analysis.compatibility_score * 100);
+            const scoreCircle = document.getElementById('scoreCircle');
+            const scoreDescription = document.getElementById('scoreDescription');
+            
+            scoreCircle.textContent = `${score}%`;
+            scoreCircle.className = 'score-circle';
+            
+            if (score >= 80) {
+                scoreCircle.classList.add('score-excellent');
+                scoreDescription.textContent = 'Excellent compatibility! Your files have many matching columns.';
+            } else if (score >= 50) {
+                scoreCircle.classList.add('score-good');
+                scoreDescription.textContent = 'Good compatibility. Some columns match between your files.';
+            } else {
+                scoreCircle.classList.add('score-poor');
+                scoreDescription.textContent = 'Low compatibility. Few columns match between your files.';
+            }
+            
+            // Populate column lists
+            populateColumnList('file1Columns', data.file1.columns, data.analysis.common_columns, data.analysis.df1_unique_columns, data.file1.sample_data);
+            populateColumnList('file2Columns', data.file2.columns, data.analysis.common_columns, data.analysis.df2_unique_columns, data.file2.sample_data);
+            
+            // Populate primary key options
+            populatePrimaryKeyOptions(data.analysis.potential_primary_keys, data.analysis.common_columns);
+        }
+
+        function populateColumnList(containerId, columns, commonColumns, uniqueColumns, sampleData) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            
+            columns.forEach(col => {
+                const item = document.createElement('div');
+                item.className = 'column-item';
+                
+                let status = 'common';
+                let statusText = '✓ Common';
+                
+                if (commonColumns.includes(col)) {
+                    status = 'common';
+                    statusText = '✓ Common';
+                } else if (uniqueColumns.includes(col)) {
+                    status = 'unique';
+                    statusText = '⚠ Unique';
+                } else {
+                    status = 'missing';
+                    statusText = '✗ Missing';
+                }
+                
+                item.classList.add(status);
+                
+                const sample = sampleData[col] ? sampleData[col].slice(0, 2).join(', ') : '';
+                
+                item.innerHTML = `
+                    <span><strong>${col}</strong></span>
+                    <span>${statusText}</span>
+                    ${sample ? `<div class="sample-data">Sample: ${sample}</div>` : ''}
+                `;
+                
+                container.appendChild(item);
+            });
+        }
+
+        function populatePrimaryKeyOptions(potentialKeys, commonColumns) {
+            const container = document.getElementById('primaryKeyOptions');
+            container.innerHTML = '';
+            
+            // Add potential primary keys first
+            potentialKeys.forEach(key => {
+                const option = createPrimaryKeyOption(key.column, key.type, key.df1_unique_ratio, key.df2_unique_ratio);
+                container.appendChild(option);
+            });
+            
+            // Add other common columns
+            commonColumns.forEach(col => {
+                if (!potentialKeys.find(k => k.column === col)) {
+                    const option = createPrimaryKeyOption(col, 'Common Column', 0, 0);
+                    container.appendChild(option);
+                }
+            });
+        }
+
+        function createPrimaryKeyOption(column, type, ratio1, ratio2) {
+            const option = document.createElement('div');
+            option.className = 'primary-key-option';
+            option.onclick = () => selectPrimaryKey(column, option);
+            
+            let description = type;
+            if (ratio1 > 0 && ratio2 > 0) {
+                description += ` (${Math.round(ratio1 * 100)}% unique in both files)`;
+            }
+            
+            option.innerHTML = `
+                <h5>${column}</h5>
+                <p>${description}</p>
+            `;
+            
+            return option;
+        }
+
+        function selectPrimaryKey(column, optionElement) {
+            // Remove previous selection
+            document.querySelectorAll('.primary-key-option').forEach(opt => opt.classList.remove('selected'));
+            
+            // Select this option
+            optionElement.classList.add('selected');
+            selectedPrimaryKey = column;
+            
+            // Show merge button
+            document.getElementById('mergeBtn').style.display = 'inline-block';
+            
+            showStatus(`Primary key selected: ${column}`, 'success');
+        }
+
+        document.getElementById('mergeBtn').addEventListener('click', async function() {
+            if (!selectedPrimaryKey) {
+                showStatus('Please select a primary key first', 'error');
+                return;
+            }
+            
+            if (!analysisData) {
+                showStatus('Please analyze files first', 'error');
+                return;
+            }
+            
+            // Show progress
+            showProgress();
+            disableForm(true);
+            
+            try {
+                const formData = new FormData();
+                formData.append('file1', document.getElementById('file1').files[0]);
+                formData.append('file2', document.getElementById('file2').files[0]);
+                formData.append('primary_key', selectedPrimaryKey);
+                
+                // Add transformation options
+                const capitalizeStrings = document.getElementById('capitalizeStrings').checked;
+                const convertToIntegers = document.getElementById('convertToIntegers').checked;
+                formData.append('capitalize_strings', capitalizeStrings.toString());
+                formData.append('convert_to_integers', convertToIntegers.toString());
+                
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showStatus(result.message, 'success');
+                    showStats(result.stats);
+                    showDownload(result.download_url);
+                } else {
+                    showStatus(result.error, 'error');
+                }
+            } catch (error) {
+                showStatus('An error occurred while merging the files', 'error');
+            } finally {
+                hideProgress();
+                disableForm(false);
+            }
+        });
+
+        document.getElementById('resetBtn').addEventListener('click', function() {
+            // Reset the form
+            document.getElementById('uploadForm').reset();
+            document.getElementById('file1Name').textContent = '';
+            document.getElementById('file2Name').textContent = '';
+            document.getElementById('file1Input').classList.remove('has-file');
+            document.getElementById('file2Input').classList.remove('has-file');
+            
+            // Reset transformation options
+            document.getElementById('capitalizeStrings').checked = false;
+            document.getElementById('convertToIntegers').checked = false;
+            document.getElementById('transformationInfo').style.display = 'none';
+            
+            // Hide analysis section
+            document.getElementById('columnAnalysis').style.display = 'none';
+            
+            // Reset status
+            hideStatus();
+            
+            // Reset variables
+            selectedPrimaryKey = '';
+            analysisData = null;
+        });
+
+        // File input change handlers
+        document.getElementById('file1').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                document.getElementById('file1Name').textContent = file.name;
+                document.getElementById('file1Input').classList.add('has-file');
+            }
+        });
+
+        document.getElementById('file2').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                document.getElementById('file2Name').textContent = file.name;
+                document.getElementById('file2Input').classList.add('has-file');
+            }
+        });
+
+        // Transformation option change handlers
+        document.getElementById('capitalizeStrings').addEventListener('change', function() {
+            updateTransformationPreview();
+        });
+
+        document.getElementById('convertToIntegers').addEventListener('change', function() {
+            updateTransformationPreview();
+        });
+
+        function updateTransformationPreview() {
+            const capitalizeStrings = document.getElementById('capitalizeStrings').checked;
+            const convertToIntegers = document.getElementById('convertToIntegers').checked;
+            const transformationInfo = document.getElementById('transformationInfo');
+            const previewContainer = document.getElementById('transformationPreview');
+            
+            if (!capitalizeStrings && !convertToIntegers) {
+                transformationInfo.style.display = 'none';
+                return;
+            }
+            
+            if (!analysisData) {
+                return;
+            }
+            
+            // Show transformation info
+            transformationInfo.style.display = 'block';
+            
+            // Create preview table
+            let previewHTML = '<table class="transformation-preview-table">';
+            previewHTML += '<tr><th>Column</th><th>Original Sample</th><th>After Transformation</th></tr>';
+            
+            // Get sample data from both files
+            const allColumns = [...new Set([...analysisData.file1.columns, ...analysisData.file2.columns])];
+            
+            allColumns.forEach(col => {
+                let originalSample = '';
+                let transformedSample = '';
+                
+                // Get sample from file1 or file2
+                if (analysisData.file1.sample_data[col] && analysisData.file1.sample_data[col].length > 0) {
+                    originalSample = analysisData.file1.sample_data[col][0];
+                } else if (analysisData.file2.sample_data[col] && analysisData.file2.sample_data[col].length > 0) {
+                    originalSample = analysisData.file2.sample_data[col][0];
+                }
+                
+                if (originalSample !== '') {
+                    transformedSample = originalSample;
+                    
+                    // Apply transformations
+                    if (capitalizeStrings && typeof originalSample === 'string') {
+                        transformedSample = originalSample.toString().toUpperCase();
+                    }
+                    
+                    if (convertToIntegers && !isNaN(originalSample) && originalSample % 1 === 0) {
+                        transformedSample = Math.round(parseFloat(originalSample));
+                    }
+                    
+                    // Format the display
+                    originalSample = formatSampleValue(originalSample);
+                    transformedSample = formatSampleValue(transformedSample);
+                    
+                    previewHTML += `<tr><td><strong>${col}</strong></td><td>${originalSample}</td><td>${transformedSample}</td></tr>`;
+                }
+            });
+            
+            previewHTML += '</table>';
+            previewContainer.innerHTML = previewHTML;
+        }
+
+        function formatSampleValue(value) {
+            if (value === null || value === undefined || value === '') {
+                return '<em>empty</em>';
+            }
+            
+            if (typeof value === 'number') {
+                return value.toString();
+            }
+            
+            if (typeof value === 'string') {
+                if (value.length > 50) {
+                    return value.substring(0, 50) + '...';
+                }
+                return value;
+            }
+            
+            return value.toString();
+        }
+
+        function showProgress() {
+            document.getElementById('progress').style.display = 'block';
+            document.getElementById('progressBar').style.width = '100%';
+        }
+
+        function hideProgress() {
+            document.getElementById('progress').style.display = 'none';
+            document.getElementById('progressBar').style.width = '0%';
+        }
+
+        function disableForm(disabled) {
+            document.getElementById('analyzeBtn').disabled = disabled;
+            document.getElementById('mergeBtn').disabled = disabled;
+            document.getElementById('file1').disabled = disabled;
+            document.getElementById('file2').disabled = disabled;
+            
+            if (disabled) {
+                document.getElementById('analyzeBtnText').textContent = 'Analyzing...';
+                if (document.getElementById('mergeBtnText')) {
+                    document.getElementById('mergeBtnText').textContent = 'Processing...';
+                }
+            } else {
+                document.getElementById('analyzeBtnText').textContent = '🔍 Analyze Column Compatibility';
+                if (document.getElementById('mergeBtnText')) {
+                    document.getElementById('mergeBtnText').textContent = '🔄 Merge Files';
+                }
+            }
+        }
+
+        function showStatus(message, type) {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = `status ${type}`;
+            status.style.display = 'block';
+        }
+
+        function hideStatus() {
+            document.getElementById('status').style.display = 'none';
+        }
+
+        function showStats(stats) {
+            document.getElementById('initialRecords').textContent = stats.initial_records;
+            document.getElementById('finalRecords').textContent = stats.final_records;
+            document.getElementById('duplicatesRemoved').textContent = stats.duplicates_removed;
+            document.getElementById('primaryKeyUsed').textContent = stats.primary_key;
+            document.getElementById('stats').style.display = 'block';
+
+            // Show transformation stats if transformations were applied
+            if (stats.transformations_applied) {
+                const transformationStats = document.getElementById('transformationStats');
+                const transformationDetails = document.getElementById('transformationDetails');
+                transformationStats.style.display = 'block';
+                
+                const transformations = [];
+                if (stats.capitalize_strings) {
+                    transformations.push('Strings capitalized');
+                }
+                if (stats.convert_to_integers) {
+                    transformations.push('Decimals converted to integers');
+                }
+                
+                transformationDetails.textContent = transformations.join(', ');
+            } else {
+                document.getElementById('transformationStats').style.display = 'none';
+            }
+        }
+
+        function showDownload(downloadUrl) {
+            const downloadBtn = document.getElementById('downloadBtn');
+            downloadBtn.href = downloadUrl;
+            downloadBtn.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
